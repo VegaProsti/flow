@@ -1,0 +1,51 @@
+[package]
+name = "potok"
+version = "2.1.0"
+edition = "2021"
+default-run = "potok"
+autobins = false
+
+[lib]
+name = "potok_lib"
+
+[[bin]]
+name = "potok"
+path = "src/main.rs"
+required-features = ["desktop"]
+
+[features]
+default = []
+test-diagnostics = []
+engine-self-update = []
+windows-compatible-protection = []
+windows-compatible-qa = ["windows-compatible-protection"]
+windows-external-engines = ["windows-compatible-protection"]
+desktop = ["dep:tauri", "dep:tauri-build", "dep:rfd"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+url = "2"
+uuid = { version = "1", features = ["v4", "serde"] }
+sha2 = "0.10"
+base64 = "0.22"
+reqwest = { version = "0.13", features = ["blocking", "json"] }
+fs2 = "0.4"
+tempfile = "3"
+tokio = { version = "1", features = ["rt"] }
+tauri = { version = "2", optional = true , features = [] }
+rfd = { version = "0.16", optional = true }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Globalization", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_System_Com", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Isolation", "Win32_System_Pipes", "Win32_System_SystemInformation", "Win32_Storage_FileSystem", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_WindowsAndMessaging"] }
+
+[build-dependencies]
+tauri-build = { version = "2", optional = true , features = [] }
+
+[dev-dependencies]
+tempfile = "3"
+
+# Keep local test builds small; packaged releases retain their existing profile.
+[profile.dev]
+debug = 0
+incremental = false
