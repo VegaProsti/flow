@@ -14,6 +14,7 @@ test.beforeEach(async({page})=>{
    if(cmd==='external_engines_required')return sessionStorage.getItem('external-engines')==='required';
    if(cmd==='engine_ready')return sessionStorage.getItem('external-engines')!=='required'||w.engineImported===true;
    if(cmd==='import_external_engines'){w.engineImported=w.allowEngineImport===true;return w.engineImported;}
+   if(cmd==='install_online_engines'){if(!w.onlineSetupOK)throw 'Offline';w.engineImported=true;return true;}
    if(cmd==='set_default_options'){(state.settings as any).default_options=args.options;localStorage.setItem('test-options',JSON.stringify(args.options));notify();return;}
    if(cmd==='engine_updates_enabled')return !w.disableEngineUpdates;
    if(cmd==='engine_update')return {current:args.action==='install'?'2026.11.26':'2026.11.17',latest:args.action==='status'?null:'2026.11.26',can_rollback:args.action==='install',update_available:args.action==='check'};
@@ -51,6 +52,23 @@ test('external components require explicit import and cancelling preserves the p
  await connect.click();
  await expect(connect).toHaveCount(0);
  await expect(page.getByText('Компоненты подключены.')).toBeVisible();
+});
+test('online component setup needs a click, retries after failure and requires no folder selection',async({page})=>{
+ await page.evaluate(()=>sessionStorage.setItem('external-engines','required'));
+ await page.reload();
+ const install=page.getByRole('button',{name:'Скачать и установить компоненты'});
+ await expect(install).toBeVisible();
+ const calls=()=>page.evaluate(()=>(window as any).calls.map((c:any)=>c.cmd));
+ expect(await calls()).not.toContain('install_online_engines');
+ await install.click();
+ await expect(page.getByText('Offline',{exact:true})).toBeVisible();
+ await expect(install).toBeEnabled();
+ await page.evaluate(()=>(window as any).onlineSetupOK=true);
+ await install.click();
+ await expect(install).toHaveCount(0);
+ await expect(page.getByText('Компоненты подключены.')).toBeVisible();
+ expect((await calls()).filter((name:string)=>name==='install_online_engines')).toHaveLength(2);
+ expect(await calls()).not.toContain('import_external_engines');
 });
 test('late preview ignored, title is text, missing cover placeholder',async({page})=>{
  await page.getByLabel('Ссылки на видео').fill('https://example.com/slow');await page.getByRole('button',{name:'Получить предпросмотр'}).click();

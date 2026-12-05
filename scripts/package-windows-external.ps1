@@ -24,6 +24,7 @@ $triple = 'x86_64-pc-windows-msvc'
 $release = Join-Path $target "$triple\release"
 $cli = Join-Path $root 'node_modules\.bin\tauri.cmd'
 $manifest = Join-Path $root 'src-tauri\Cargo.toml'
+$version = (Get-Content -Raw -LiteralPath (Join-Path $root 'src-tauri\tauri.conf.json') | ConvertFrom-Json).version
 $resources = Join-Path $root 'src-tauri\resources'
 $config = Join-Path $target ('flow-external-'+[guid]::NewGuid().ToString('N')+'.json')
 $verify = Join-Path $PSScriptRoot 'assert-release-binaries.ps1'
@@ -61,7 +62,7 @@ try {
     if ((Get-FileHash -LiteralPath $app -Algorithm SHA256).Hash -cne $before) {
         throw 'Packaging changed the checked app executable.'
     }
-    $match = @(Get-ChildItem -LiteralPath (Join-Path $release 'bundle\nsis') -File -Filter 'Flow_*_x64-setup.exe')
+    $match = @(Get-ChildItem -LiteralPath (Join-Path $release 'bundle\nsis') -File -Filter "Flow_${version}_x64-setup.exe")
     if ($match.Count -ne 1) { throw 'Expected exactly one matching Windows x64 installer.' }
     $out = New-Item -ItemType Directory -Path $output
     Copy-Item -LiteralPath $match[0].FullName -Destination $out.FullName

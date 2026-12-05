@@ -3,14 +3,14 @@ import './styles.css';
 import {bytes,mountMaintenance} from './maintenance';
 import brandMark from './assets/flow-mark.svg?raw';
 import {createIcons,ArrowDownToLine,Video,History,Settings2,FolderOpen,Plus,Pause,Play,X,RotateCcw,Search,Check,Link,LoaderCircle,Trash2} from 'lucide';
-import {call,onState} from './api';
+import {call,onEngineSetup,onState} from './api';
 import type {Snapshot,Task,MediaMetadata,BatchResult,Settings} from './types';
 
 const icons={ArrowDownToLine,Video,History,Settings2,FolderOpen,Plus,Pause,Play,X,RotateCcw,Search,Check,Link,LoaderCircle,Trash2};
 const icon=(name:string,cls='')=>`<i data-lucide="${name}" class="${cls}" aria-hidden="true"></i>`;
 const esc=(v:unknown)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 const $=<T extends HTMLElement>(selector:string)=>document.querySelector<T>(selector)!;
-let state:Snapshot;let page='downloads';let filter='all';let search='';let ready=false;let externalEngines=false;let importingEngines=false;let previewVersion=0;let previewTimer:ReturnType<typeof setTimeout>;let toastTimer:ReturnType<typeof setTimeout>;
+let state:Snapshot;let page='downloads';let filter='all';let search='';let ready=false;let externalEngines=false;let importingEngines=false;let setupStage='';let previewVersion=0;let previewTimer:ReturnType<typeof setTimeout>;let toastTimer:ReturnType<typeof setTimeout>;
 let adding=false;
 let batchFeedback:{input:string;html:string}|null=null;
 const pendingTasks=new Set<string>();
@@ -137,17 +137,18 @@ async function add(){
 }
 async function preview(){const url=$<HTMLTextAreaElement>('#urls')?.value.split('\n').find(l=>l.trim())?.trim();clearTimeout(previewTimer);if(!url||previewPending.has(url))return;previewPending.add(url);const version=++previewVersion;$('#preview').innerHTML=`<div class="preview-loading">${icon('loader-circle','spin')}${tr('Получаем название и обложку…')}</div>`;drawIcons();
  try{const m=await call<MediaMetadata>('preview',{url});if(version!==previewVersion||page!=='downloads')return;$('#preview').innerHTML=`<div class="preview-card">${image(m)}<div><span class="source">${esc(m.source)}</span><strong title="${esc(m.title)}">${esc(m.title)}</strong><span class="hint">${m.duration?time(m.duration):''}</span></div><span class="preview-check">${icon('check')}</span></div>${formatList(m)}`;wireFormats();drawIcons();void loadCovers();}catch(e){if(version===previewVersion&&page==='downloads')$('#preview').innerHTML=`<p class="preview-error">${esc(localizedError(e))} ${tr('Ссылку всё равно можно добавить.')}</p>`;}finally{previewPending.delete(url);}}
-async function importEngines(){
+async function importEngines(online=false){
  if(importingEngines)return;
- importingEngines=true;refresh();
- try{if(await call<boolean>('import_external_engines')){ready=await call<boolean>('engine_ready');toast(tr('Компоненты подключены.'));}}
+ importingEngines=true;setupStage=online?'start':'';refresh();
+ try{if(await call<boolean>(online?'install_online_engines':'import_external_engines')){ready=await call<boolean>('engine_ready');toast(tr('Компоненты подключены.'));}}
  catch(e){toast(e,true);}
- finally{importingEngines=false;refresh();}
+ finally{importingEngines=false;setupStage='';refresh();}
 }
 function refresh(){theme();$('#nav-count').textContent=String(state.tasks.filter(t=>!['completed','cancelled','failed'].includes(t.state)).length);
  $('#notice').innerHTML=state.notice?`<div class="notice">${esc(localizedError(state.notice))}</div>`:!ready&&!externalEngines?`<div class="notice">${tr('Не найден комплект движков. Восстановите папку resources рядом с приложением.')}</div>`:'';
  if(externalEngines&&!ready){
-  $('#notice').insertAdjacentHTML('beforeend',`<div class="notice"><p>${tr('Скачайте проверенные компоненты по ссылкам на странице релиза и выберите папку с четырьмя EXE.')}</p><button class="button" id="import-engines" ${importingEngines?'disabled':''}>${tr('Подключить компоненты')}</button></div>`);
+  $('#notice').insertAdjacentHTML('beforeend',`<div class="notice"><p>${tr('Flow скачает проверенные компоненты с официальных страниц (около 101 МБ). Это нужно только один раз.')}</p><button class="button primary" id="install-engines" ${importingEngines?'disabled':''}>${tr('Скачать и установить компоненты')}</button> <button class="button" id="import-engines" ${importingEngines?'disabled':''}>${tr('Подключить компоненты')}</button>${setupStage?`<p role="status">${setupStage==='verify'?tr('Проверяю и подключаю компоненты…'):tr('Скачиваю компоненты…')+(setupStage==='start'?'':' '+esc(setupStage))}</p>`:''}</div>`);
+  $('#install-engines').onclick=()=>void importEngines(true);
   $('#import-engines').onclick=()=>void importEngines();
  }
  if(page!=='settings'){const b=$('#queue-toggle');b.innerHTML=icon(state.queue_paused?'play':'pause')+(state.queue_paused?tr('Продолжить очередь'):tr('Приостановить очередь'));renderTasks();}drawIcons();}
@@ -196,5 +197,5 @@ function renderSettings(){const s=state.settings;$('#content').innerHTML=`<secti
  $('#save-settings').onclick=async()=>{const settings:Settings={default_options:state.settings.default_options,youtube_cookie_file:$('#youtube-cookie-path').dataset.path||null,folder:$('#folder').textContent!,parallel:Number($<HTMLSelectElement>('#parallel').value),rate_kib:Number($<HTMLInputElement>('#rate').value),naming:$<HTMLSelectElement>('#naming').value,theme:$<HTMLSelectElement>('#theme').value};const selectedLanguage=$<HTMLSelectElement>('#language').value as LanguageSetting;try{await call('update_settings',{settings});await syncState();if(selectedLanguage!==getLanguageSetting()){setLanguageSetting(selectedLanguage);await call('set_dialog_language',{language}).catch(()=>undefined);batchFeedback=null;shell();$('#language')?.focus();}toast(tr('Настройки сохранены'));}catch(e){toast(e,true);}};drawIcons();}
 document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.key==='Enter'&&page==='downloads'){e.preventDefault();void add();}});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(state)theme();});
-async function boot(){const system=await call<string>('system_language').catch(()=>undefined);initLanguage(system);await call('set_dialog_language',{language}).catch(()=>undefined);try{state=await call<Snapshot>('get_state');ready=await call<boolean>('engine_ready');externalEngines=await call<boolean>('external_engines_required').catch(()=>false);const defaults=state.settings.default_options??{format:'video',quality:1080};composerDraft.format=defaults.format;composerDraft.quality=String(defaults.quality);shell();await onState(next=>{acceptState(next);refresh();});await syncState();}catch(e){$('#app').innerHTML=`<div class="startup-error"><h1>Flow</h1><p>${tr('Откройте приложение через Flow.')}</p><p>${esc(localizedError(e))}</p></div>`;}}
+async function boot(){const system=await call<string>('system_language').catch(()=>undefined);initLanguage(system);await call('set_dialog_language',{language}).catch(()=>undefined);try{state=await call<Snapshot>('get_state');ready=await call<boolean>('engine_ready');externalEngines=await call<boolean>('external_engines_required').catch(()=>false);const defaults=state.settings.default_options??{format:'video',quality:1080};composerDraft.format=defaults.format;composerDraft.quality=String(defaults.quality);shell();if(externalEngines)await onEngineSetup(stage=>{if(importingEngines&&['yt-dlp','Deno','FFmpeg','verify'].includes(stage)){setupStage=stage;refresh();}}).catch(()=>undefined);await onState(next=>{acceptState(next);refresh();});await syncState();}catch(e){$('#app').innerHTML=`<div class="startup-error"><h1>Flow</h1><p>${tr('Откройте приложение через Flow.')}</p><p>${esc(localizedError(e))}</p></div>`;}}
 void boot();

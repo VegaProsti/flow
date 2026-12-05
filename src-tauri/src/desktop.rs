@@ -81,6 +81,36 @@ fn external_engines_required() -> bool {
 }
 
 #[tauri::command]
+async fn install_online_engines(app: tauri::AppHandle, s: State<'_, AppState>) -> AppResult<bool> {
+    #[cfg(all(windows, feature = "windows-external-engines"))]
+    {
+        if s.engine.ready() { return Ok(true); }
+        let destination = s.engine.root.clone();
+        let result = tauri::async_runtime::spawn_blocking(move || {
+            crate::online_setup::install(&destination, |stage| {
+                let _ = app.emit("engine-setup-progress", stage);
+            })
+        })
+        .await
+        .map_err(|_| dialog_text("Не удалось запустить установку компонентов.", "Component setup could not start.", "无法启动组件安装。"))?;
+        result.map(|_| true).map_err(|error| {
+            use crate::online_setup::SetupError::*;
+            match error {
+                Network => dialog_text("Не удалось скачать компоненты. Проверьте подключение и повторите.", "Could not download the components. Check your connection and retry.", "无法下载组件。请检查网络连接后重试。"),
+                Integrity => dialog_text("Проверка файлов не прошла. Ничего не установлено.", "File verification failed. Nothing was installed.", "文件验证失败，未安装任何组件。"),
+                Local => dialog_text("Не удалось установить компоненты. Проверьте свободное место или подключите файлы вручную.", "Could not install the components. Check your free disk space or select the files manually.", "无法安装组件。请检查可用磁盘空间，或手动选择文件。"),
+                Busy => dialog_text("Компоненты уже устанавливаются.", "Component setup is already in progress.", "组件正在安装。"),
+            }.to_owned()
+        })
+    }
+    #[cfg(not(all(windows, feature = "windows-external-engines")))]
+    {
+        let _ = (app, s);
+        Ok(false)
+    }
+}
+
+#[tauri::command]
 async fn import_external_engines(s: State<'_, AppState>) -> AppResult<bool> {
     #[cfg(all(windows, feature = "windows-external-engines"))]
     {
@@ -483,6 +513,7 @@ pub fn run() -> AppResult<()> {
             engine_ready,
             external_engines_required,
             import_external_engines,
+            install_online_engines,
             add_tasks,
             task_action,
             update_settings,

@@ -7,7 +7,9 @@ Windows x64 video and audio downloader. Русский · English · 简体中�
 
 Use Flow only for media you have permission to download. The Windows application
 invokes verified external components in a restricted Windows process. The
-installer does not distribute those executables.
+installer does not distribute those executables. On first launch, click **Download
+and install components**; Flow downloads the pinned releases from their official
+publishers and verifies them locally. Manual import remains available offline.
 
 ## Build the Windows installer
 

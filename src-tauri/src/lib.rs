@@ -33,3 +33,5 @@ compile_error!("Protected mode cannot launch externally updated components");
     not(feature = "windows-compatible-protection")
 ))]
 compile_error!("Windows release builds require compatible process protection");
+#[cfg(all(windows, feature = "windows-external-engines"))]
+mod online_setup;
