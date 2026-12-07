@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="244" viewBox="0 0 1000 244" role="img" aria-labelledby="name">
+<title id="name">Flow</title>
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#131a26"/><stop offset="1" stop-color="#10121b"/></linearGradient><linearGradient id="flow"><stop stop-color="#6ba6ff" stop-opacity="0"/><stop offset=".62" stop-color="#6ba6ff"/><stop offset="1" stop-color="#55e4d1"/></linearGradient><clipPath id="frame"><rect x="1" y="1" width="998" height="242" rx="26"/></clipPath></defs>
+<rect x="1" y="1" width="998" height="242" rx="26" fill="url(#bg)" stroke="#384454" stroke-width="2"/>
+<g clip-path="url(#frame)" fill="none"><path d="M470 60h560M470 102h560M470 144h560M470 186h560M470 228h560M512 20v224M554 20v224M596 20v224M638 20v224M680 20v224M722 20v224M764 20v224M806 20v224M848 20v224M890 20v224M932 20v224M974 20v224" stroke="#344254" opacity=".35"/><g stroke="url(#flow)" stroke-width="7" stroke-linecap="round"><path d="M482 140h138c99 0 137-81 228-81h167"/><path d="M482 171h147c99 0 137-81 228-81h158" opacity=".77"/><path d="M482 202h156c99 0 137-81 228-81h149" opacity=".54"/></g></g>
+<g transform="translate(67 66)"><rect width="112" height="112" rx="25" fill="#222c3d" stroke="#43516a" stroke-width="2"/><path d="M3 12H8C15 12 16 5 23 5H29M3 19H8C15 19 16 12 23 12H29M3 26H8C15 26 16 19 23 19H29" transform="translate(21 21) scale(2.2)" fill="none" stroke="#d4e5ff" stroke-width="3.2" stroke-linecap="round"/></g>
+<text x="212" y="147" fill="#f3f6fc" font-family="Segoe UI, Arial, sans-serif" font-size="76" font-weight="700" letter-spacing="-2">Flow</text>
+</svg>
